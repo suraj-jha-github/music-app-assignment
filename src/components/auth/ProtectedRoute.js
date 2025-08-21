@@ -11,15 +11,12 @@ const ProtectedRoute = ({ children }) => {
   useEffect(() => {
     // Check authentication status when component mounts
     // Only dispatch if we're in loading state and have no user
-    console.log('ProtectedRoute useEffect:', { loading, isAuthenticated, user: !!user });
     if (loading && !user) {
-      console.log('Dispatching checkAuth action');
       dispatch(checkAuth());
     }
   }, [dispatch, loading, user, isAuthenticated]);
 
   if (loading) {
-    console.log('ProtectedRoute: Showing loading spinner');
     return (
       <Box
         display="flex"
@@ -33,12 +30,10 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    console.log('ProtectedRoute: Not authenticated, redirecting to login');
     return <Navigate to="/login" replace />;
   }
 
   // Render children if authenticated
-  console.log('ProtectedRoute: Authenticated, rendering children');
   return children;
 };
 

@@ -7,11 +7,8 @@ const getInitialState = () => {
     const savedUser = localStorage.getItem('user');
     const savedToken = localStorage.getItem('token');
     
-    console.log('Loading auth state from localStorage:', { savedUser: !!savedUser, savedToken: !!savedToken });
-    
     if (savedUser && savedToken) {
       const user = JSON.parse(savedUser);
-      console.log('User authenticated from localStorage:', user);
       return {
         user: user,
         isAuthenticated: true,
@@ -23,7 +20,6 @@ const getInitialState = () => {
     console.error('Error loading auth state from localStorage:', error);
   }
   
-  console.log('No saved auth state, starting as unauthenticated');
   return {
     user: null,
     isAuthenticated: false,
@@ -86,7 +82,6 @@ const authSlice = createSlice({
     checkAuth: (state) => {
       // This action will be used to check authentication status
       // The actual logic is handled in the initial state
-      console.log('checkAuth action dispatched, setting loading to false');
       state.loading = false; // Set loading to false after checking
     },
   },

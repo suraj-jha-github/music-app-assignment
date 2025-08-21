@@ -16,8 +16,7 @@ import {
   MenuItem,
   Alert,
   Paper,
-  IconButton,
-  LinearProgress
+  IconButton
 } from '@mui/material';
 import { 
   ArrowBack as ArrowBackIcon, 
@@ -42,13 +41,11 @@ const AddSong = () => {
     year: '',
     genre: '',
     album: '',
-    duration: '',
-    filename: ''
+    duration: ''
   });
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState(null);
   const [audioPreview, setAudioPreview] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -127,27 +124,11 @@ const AddSong = () => {
     if (!selectedFile) return;
 
     setUploading(true);
-    setUploadProgress(0);
 
     try {
-      // Simulate upload progress
-      const progressInterval = setInterval(() => {
-        setUploadProgress(prev => {
-          if (prev >= 90) {
-            clearInterval(progressInterval);
-            return 90;
-          }
-          return prev + 10;
-        });
-      }, 100);
-
       const result = await uploadAudioFile(selectedFile);
-      
-      clearInterval(progressInterval);
-      setUploadProgress(100);
 
       if (result.success) {
-        // Add the song to Redux store
         const songData = {
           ...formData,
           year: parseInt(formData.year),
@@ -156,11 +137,6 @@ const AddSong = () => {
         };
         
         dispatch(addSong(songData));
-        
-        setFormData(prev => ({
-          ...prev,
-          filename: result.filename
-        }));
         setSuccess(true);
         
         setTimeout(() => {
@@ -173,7 +149,6 @@ const AddSong = () => {
       setErrors(prev => ({ ...prev, file: error.message }));
     } finally {
       setUploading(false);
-      setUploadProgress(0);
     }
   };
 
@@ -498,15 +473,7 @@ const AddSong = () => {
           </CardContent>
         </Card>
         
-        {/* Upload Progress */}
-        {uploading && (
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Uploading audio file...
-            </Typography>
-            <LinearProgress variant="determinate" value={uploadProgress} />
-          </Box>
-        )}
+
       </Paper>
     </Container>
   );

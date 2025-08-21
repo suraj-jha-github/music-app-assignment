@@ -51,23 +51,17 @@ const Playlist = () => {
 
   // Load playlists from localStorage on component mount
   useEffect(() => {
-    console.log('Playlist component mounted, loading from localStorage...');
     const savedPlaylists = localStorage.getItem('music-app-playlists');
-    console.log('Raw localStorage content:', savedPlaylists);
     
     if (savedPlaylists) {
       try {
         const parsedPlaylists = JSON.parse(savedPlaylists);
-        console.log('Successfully parsed playlists:', parsedPlaylists);
-        console.log('Setting playlists state with:', parsedPlaylists);
         setPlaylists(parsedPlaylists);
       } catch (error) {
         console.error('Error parsing playlists from localStorage:', error);
-        console.error('Error details:', error.message);
         setPlaylists([]);
       }
     } else {
-      console.log('No saved playlists found in localStorage, starting with empty array');
       setPlaylists([]);
     }
   }, []);
@@ -75,7 +69,6 @@ const Playlist = () => {
   // Listen for playlists-updated events from other components
   useEffect(() => {
     const handlePlaylistsUpdated = () => {
-      console.log('Received playlists-updated event, reloading from localStorage...');
       const savedPlaylists = localStorage.getItem('music-app-playlists');
       if (savedPlaylists) {
         try {
@@ -95,45 +88,23 @@ const Playlist = () => {
 
   // Save playlists to localStorage whenever they change
   useEffect(() => {
-    console.log('Playlists state changed, current length:', playlists.length);
-    console.log('Current playlists:', playlists);
-    
     if (playlists.length > 0) {
-      console.log('Playlists changed, saving to localStorage:', playlists);
       try {
-        const playlistsJson = JSON.stringify(playlists);
-        console.log('JSON string to save:', playlistsJson);
-        localStorage.setItem('music-app-playlists', playlistsJson);
-        console.log('Playlists saved successfully to localStorage');
-        
-        // Verify the save
-        const verifySave = localStorage.getItem('music-app-playlists');
-        console.log('Verification - retrieved from localStorage:', verifySave);
-        
-        // Dispatch custom event to notify other components
+        localStorage.setItem('music-app-playlists', JSON.stringify(playlists));
         window.dispatchEvent(new CustomEvent('playlists-updated'));
-        console.log('Custom event dispatched: playlists-updated');
       } catch (error) {
         console.error('Error saving playlists to localStorage:', error);
-        console.error('Error details:', error.message);
       }
     } else {
       // Only clear localStorage if we're sure there are no playlists
-      // This prevents clearing during state updates
       const storedPlaylists = localStorage.getItem('music-app-playlists');
       if (!storedPlaylists) {
-        console.log('No playlists in localStorage, no need to clear');
         return;
       }
       
-      console.log('No playlists in state, clearing localStorage');
       try {
         localStorage.removeItem('music-app-playlists');
-        console.log('localStorage cleared successfully');
-        
-        // Dispatch custom event to notify other components
         window.dispatchEvent(new CustomEvent('playlists-updated'));
-        console.log('Custom event dispatched: playlists-updated (cleared)');
       } catch (error) {
         console.error('Error clearing localStorage:', error);
       }
@@ -148,69 +119,39 @@ const Playlist = () => {
         songs: [],
         createdAt: new Date().toISOString(),
       };
-      console.log('Creating new playlist:', newPlaylist);
       
-      setPlaylists(prev => {
-        const updated = [...prev, newPlaylist];
-        console.log('Updated playlists state:', updated);
-        return updated;
-      });
-      
-      // Set the newly created playlist as selected
+      setPlaylists(prev => [...prev, newPlaylist]);
       setSelectedPlaylist(newPlaylist);
-      
       setPlaylistName('');
       setCreateDialog(false);
-      
-      console.log('Playlist created successfully:', newPlaylist.name);
     }
   };
 
   const handleAddSongsToPlaylist = () => {
     if (selectedSongs.length > 0 && selectedPlaylist) {
-      console.log('Adding songs to playlist:', selectedSongs.length, 'songs');
-      console.log('Selected songs:', selectedSongs.map(s => s.title));
-      console.log('Current playlists state before update:', playlists);
-      
       const updatedPlaylists = playlists.map(playlist => {
         if (playlist.id === selectedPlaylist.id) {
           const existingSongIds = playlist.songs.map(song => song.id);
           const newSongs = selectedSongs.filter(song => !existingSongIds.includes(song.id));
-          console.log('Existing song IDs in playlist:', existingSongIds);
-          console.log('New songs to add:', newSongs.map(s => s.title));
           
-          const updatedPlaylist = {
+          return {
             ...playlist,
             songs: [...playlist.songs, ...newSongs]
           };
-          console.log('Updated playlist:', updatedPlaylist);
-          return updatedPlaylist;
         }
         return playlist;
       });
       
-      console.log('Updated playlists array:', updatedPlaylists);
       setPlaylists(updatedPlaylists);
       
       // Update selectedPlaylist to reflect the changes
       const updatedSelectedPlaylist = updatedPlaylists.find(p => p.id === selectedPlaylist.id);
       if (updatedSelectedPlaylist) {
         setSelectedPlaylist(updatedSelectedPlaylist);
-        console.log('Updated selected playlist:', updatedSelectedPlaylist);
       }
       
-      // Show success message
-      const addedCount = selectedSongs.filter(song => 
-        !playlists.find(p => p.id === selectedPlaylist.id)?.songs.some(s => s.id === song.id)
-      ).length;
-      
-      console.log(`Successfully added ${addedCount} songs to playlist`);
-      
-      // Clear selection and close dialog
       setSelectedSongs([]);
       setAddSongDialog(false);
-    } else {
-      console.log('No songs selected or no playlist selected');
     }
   };
 
@@ -243,9 +184,8 @@ const Playlist = () => {
       audio.currentTime = 0;
     }
     
-    // Get audio file URL from IndexedDB or fallback to public folder
+    // Get audio file URL from local storage or fallback to public folder
     const audioUrl = await getAudioFileUrl(song.filename);
-    console.log('Playing audio from playlist:', audioUrl);
     
     // Create new audio element for the selected song
     const newAudio = new Audio(audioUrl);
@@ -268,28 +208,19 @@ const Playlist = () => {
     
     newAudio.addEventListener('error', (e) => {
       console.error('Error playing audio:', e);
-      console.error('Audio URL that failed:', audioUrl);
       
       // Try fallback to public folder
-      if (audioUrl.startsWith('data:')) {
-        console.log('Trying fallback to public folder...');
-        const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
-        fallbackAudio.addEventListener('error', (fallbackError) => {
-          console.error('Fallback also failed:', fallbackError);
-          alert(`Could not play "${song.title}". Please check if the audio file exists.`);
-          setIsPlaying(false);
-        });
-        fallbackAudio.addEventListener('loadeddata', () => {
-          setDuration(fallbackAudio.duration);
-          fallbackAudio.play();
-          setIsPlaying(true);
-          setAudio(fallbackAudio);
-        });
-        return;
-      }
-      
-      alert(`Could not play "${song.title}". Please check if the audio file exists.`);
-      setIsPlaying(false);
+      const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
+      fallbackAudio.addEventListener('error', () => {
+        alert(`Could not play "${song.title}". Please check if the audio file exists.`);
+        setIsPlaying(false);
+      });
+      fallbackAudio.addEventListener('loadeddata', () => {
+        setDuration(fallbackAudio.duration);
+        fallbackAudio.play();
+        setIsPlaying(true);
+        setAudio(fallbackAudio);
+      });
     });
     
     // Set volume
@@ -407,72 +338,7 @@ const Playlist = () => {
                 <Typography variant="caption" color="text.secondary">
                   Debug: {playlists.length} playlists loaded
                 </Typography>
-                <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => {
-                      const stored = localStorage.getItem('music-app-playlists');
-                      console.log('Current localStorage content:', stored);
-                      if (stored) {
-                        try {
-                          const parsed = JSON.parse(stored);
-                          alert(`localStorage has ${parsed.length} playlists:\n${parsed.map(p => p.name).join(', ')}`);
-                        } catch (e) {
-                          alert('Error parsing localStorage content');
-                        }
-                      } else {
-                        alert('No playlists in localStorage');
-                      }
-                    }}
-                  >
-                    Check localStorage
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => {
-                      console.log('Current playlists state:', playlists);
-                      alert(`Current state has ${playlists.length} playlists:\n${playlists.map(p => p.name).join(', ')}`);
-                    }}
-                  >
-                    Check State
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => {
-                      if (playlists.length > 0) {
-                        const testSave = JSON.stringify(playlists);
-                        localStorage.setItem('music-app-playlists', testSave);
-                        alert('Forced save to localStorage. Check console for details.');
-                        console.log('Forced save:', testSave);
-                      }
-                    }}
-                  >
-                    Force Save
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => {
-                      const stored = localStorage.getItem('music-app-playlists');
-                      if (stored) {
-                        try {
-                          const parsed = JSON.parse(stored);
-                          setPlaylists(parsed);
-                          alert(`Reloaded ${parsed.length} playlists from localStorage`);
-                        } catch (e) {
-                          alert('Error parsing localStorage content');
-                        }
-                      } else {
-                        alert('No playlists in localStorage');
-                      }
-                    }}
-                  >
-                    Reload from localStorage
-                  </Button>
-                </Box>
+
               </Box>
               
               {playlists.length === 0 ? (
@@ -663,17 +529,13 @@ const Playlist = () => {
                     }}
                     onClick={() => {
                       if (isInPlaylist) {
-                        console.log('Song already in playlist:', song.title);
                         return;
                       }
                       
-                      console.log('Song clicked:', song.title);
                       setSelectedSongs(prev => {
                         if (prev.some(s => s.id === song.id)) {
-                          console.log('Removing song from selection:', song.title);
                           return prev.filter(s => s.id !== song.id);
                         } else {
-                          console.log('Adding song to selection:', song.title);
                           return [...prev, song];
                         }
                       });

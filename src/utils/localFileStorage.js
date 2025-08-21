@@ -1,13 +1,9 @@
 // Local file storage utility for saving uploaded songs to data/uploaded-songs folder
-// This provides a simple and reliable way to store and play uploaded audio files
-
 import { validateAudioFile, generateUniqueFilename, formatFileSize } from './fileUpload';
 
-// Function to save file to local folder (simulated for browser environment)
+// Save file to local folder (downloads file and tracks metadata)
 export const saveFileToLocalFolder = async (file) => {
   try {
-    console.log('saveFileToLocalFolder: Starting file save for:', file.name);
-    
     // Validate the file first
     const validation = validateAudioFile(file);
     if (!validation.isValid) {
@@ -19,10 +15,8 @@ export const saveFileToLocalFolder = async (file) => {
     
     // Generate unique filename
     const filename = generateUniqueFilename(file.name);
-    console.log('saveFileToLocalFolder: Generated filename:', filename);
     
-    // In a browser environment, we'll use localStorage to track file metadata
-    // and provide instructions for manual file placement
+    // Save file metadata to localStorage
     const fileData = {
       filename: filename,
       originalName: file.name,
@@ -30,15 +24,14 @@ export const saveFileToLocalFolder = async (file) => {
       type: file.type,
       uploadedAt: new Date().toISOString(),
       localPath: `data/uploaded-songs/${filename}`,
-      url: `/data/uploaded-songs/${filename}` // URL for playback
+      url: `/data/uploaded-songs/${filename}`
     };
     
-    // Save file metadata to localStorage
     const savedFiles = getLocalFileMetadata();
     savedFiles[filename] = fileData;
     localStorage.setItem('music-app-local-files', JSON.stringify(savedFiles));
     
-    // Create download link for user to save file manually
+    // Download file to user's Downloads folder
     const downloadLink = document.createElement('a');
     downloadLink.href = URL.createObjectURL(file);
     downloadLink.download = filename;
@@ -62,8 +55,6 @@ The song will then be available for playback!
     `;
     
     alert(instructions);
-    
-    console.log('saveFileToLocalFolder: File saved successfully:', filename);
     
     return {
       success: true,
@@ -120,7 +111,6 @@ export const getLocalAudioFileUrl = (filename) => {
     const fileData = savedFiles[filename];
     
     if (fileData) {
-      // Return the local path URL
       return fileData.url;
     }
     
@@ -128,7 +118,6 @@ export const getLocalAudioFileUrl = (filename) => {
     return `/all-songs/${filename}`;
   } catch (error) {
     console.error('Error getting local audio file URL:', error);
-    // Fallback to public folder
     return `/all-songs/${filename}`;
   }
 };
@@ -140,60 +129,11 @@ export const deleteLocalFile = (filename) => {
     if (savedFiles[filename]) {
       delete savedFiles[filename];
       localStorage.setItem('music-app-local-files', JSON.stringify(savedFiles));
-      console.log('Local file metadata deleted:', filename);
       return true;
     }
     return false;
   } catch (error) {
     console.error('Error deleting local file:', error);
-    return false;
-  }
-};
-
-// Check if a file exists in the local folder
-export const checkLocalFileExists = async (filename) => {
-  try {
-    // Try to fetch the file to see if it exists
-    const response = await fetch(`/data/uploaded-songs/${filename}`, { method: 'HEAD' });
-    return response.ok;
-  } catch (error) {
-    console.error('Error checking if local file exists:', error);
-    return false;
-  }
-};
-
-// Get storage info for local files
-export const getLocalStorageInfo = () => {
-  try {
-    const savedFiles = getLocalFileMetadata();
-    const totalSize = Object.values(savedFiles).reduce((sum, file) => sum + file.size, 0);
-    const fileCount = Object.keys(savedFiles).length;
-    
-    return {
-      fileCount,
-      totalSize,
-      totalSizeFormatted: formatFileSize(totalSize),
-      files: Object.values(savedFiles)
-    };
-  } catch (error) {
-    console.error('Error getting local storage info:', error);
-    return {
-      fileCount: 0,
-      totalSize: 0,
-      totalSizeFormatted: '0 Bytes',
-      files: []
-    };
-  }
-};
-
-// Clear all local file metadata
-export const clearAllLocalFiles = () => {
-  try {
-    localStorage.removeItem('music-app-local-files');
-    console.log('All local file metadata cleared');
-    return true;
-  } catch (error) {
-    console.error('Error clearing local file metadata:', error);
     return false;
   }
 };

@@ -3,16 +3,6 @@ import { createSlice } from '@reduxjs/toolkit';
 // Mock songs data - in real app, this would come from an API
 const mockSongs = [
   {
-    id: 1,
-    title: "Hello",
-    singer: "Adele",
-    year: 2015,
-    genre: "Pop",
-    duration: "4:55",
-    album: "25",
-    filename: "Adele - Hello (Official Music Video)(MP3_160K).mp3"
-  },
-  {
     id: 2,
     title: "Faded",
     singer: "Alan Walker",
@@ -66,7 +56,9 @@ const initialState = {
     search: '',
     genre: '',
     year: '',
-    singer: ''
+    singer: '',
+    yearRange: [1900, 2024],
+    sortBy: 'title'
   },
   loading: false,
   error: null
@@ -147,12 +139,30 @@ const songsSlice = createSlice({
         filtered = filtered.filter(song => song.genre === state.filters.genre);
       }
       
-      if (state.filters.year) {
-        filtered = filtered.filter(song => song.year === parseInt(state.filters.year));
-      }
-      
       if (state.filters.singer) {
         filtered = filtered.filter(song => song.singer === state.filters.singer);
+      }
+      
+      // Apply year range filter
+      if (state.filters.yearRange && state.filters.yearRange.length === 2) {
+        const [minYear, maxYear] = state.filters.yearRange;
+        filtered = filtered.filter(song => song.year >= minYear && song.year <= maxYear);
+      }
+      
+      // Apply sorting
+      if (state.filters.sortBy) {
+        filtered = [...filtered].sort((a, b) => {
+          switch (state.filters.sortBy) {
+            case 'title':
+              return a.title.localeCompare(b.title);
+            case 'singer':
+              return a.singer.localeCompare(b.singer);
+            case 'year':
+              return a.year - b.year;
+            default:
+              return 0;
+          }
+        });
       }
       
       state.filteredSongs = filtered;

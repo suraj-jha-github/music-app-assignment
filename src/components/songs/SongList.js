@@ -44,21 +44,20 @@ const UploadedFilesSection = () => {
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const loadUploadedFiles = async () => {
-      try {
-        setLoading(true);
-        const files = await getStoredAudioFilesList();
-        setUploadedFiles(files);
-      } catch (error) {
-        console.error('Error loading uploaded files:', error);
-        // For now, show empty state if there's an error
-        setUploadedFiles([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadUploadedFiles = async () => {
+    try {
+      setLoading(true);
+      const files = await getStoredAudioFilesList();
+      setUploadedFiles(files);
+    } catch (error) {
+      console.error('Error loading uploaded files:', error);
+      setUploadedFiles([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     loadUploadedFiles();
   }, []);
 
@@ -66,16 +65,11 @@ const UploadedFilesSection = () => {
     try {
       const success = await deleteStoredAudioFile(filename);
       if (success) {
-        // Update the list by removing the deleted file
         setUploadedFiles(prev => prev.filter(file => file.filename !== filename));
       }
     } catch (error) {
       console.error('Error deleting file:', error);
     }
-  };
-
-  const handleRefreshFiles = () => {
-    loadUploadedFiles();
   };
 
   if (loading) {
@@ -91,22 +85,13 @@ const UploadedFilesSection = () => {
 
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6">
-          Uploaded Audio Files
-        </Typography>
-        <Button
-          variant="outlined"
-          onClick={handleRefreshFiles}
-          size="small"
-        >
-          Refresh Files
-        </Button>
-      </Box>
+      <Typography variant="h6" sx={{ mb: 2 }}>
+        Uploaded Audio Files
+      </Typography>
       
       <Alert severity="info" sx={{ mb: 2 }}>
         Files are stored in the <strong>data/uploaded-songs/</strong> folder. 
-        After uploading, copy the downloaded file to this folder and refresh to see it here.
+        After uploading, copy the downloaded file to this folder and refresh the page to see it here.
       </Alert>
       
       {uploadedFiles.length > 0 ? (
@@ -213,18 +198,27 @@ const SongList = () => {
   const navigate = useNavigate();
   const { filteredSongs, filters, currentlyPlaying, songs } = useSelector((state) => state.songs);
   
-  // Debug logging
-  useEffect(() => {
-    console.log('SongList: Redux state:', { songs, filteredSongs, filters });
-  }, [songs, filteredSongs, filters]);
+
   
   // Apply filters when songs change
   useEffect(() => {
     if (songs.length > 0) {
-      console.log('SongList: Songs changed, applying filters. Songs count:', songs.length);
       dispatch(applyFilters());
     }
-  }, [songs.length, dispatch]); // Only depend on songs.length, not the entire songs array
+  }, [songs.length, dispatch]);
+
+  // Initialize filters if they're not set
+  useEffect(() => {
+    if (!filters.yearRange || !filters.sortBy) {
+      dispatch(setFilters({
+        yearRange: [1900, 2024],
+        sortBy: 'title',
+        search: '',
+        genre: '',
+        singer: ''
+      }));
+    }
+  }, [dispatch, filters.yearRange, filters.sortBy]);
    
   const [showFilters, setShowFilters] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, songId: null });
@@ -234,10 +228,7 @@ const SongList = () => {
   useEffect(() => {
     // Only initialize songs if there are no songs in Redux state
     if (songs.length === 0) {
-      console.log('SongList: No songs in Redux state, initializing with mockSongs:', mockSongs);
       dispatch(setSongs(mockSongs));
-    } else {
-      console.log('SongList: Songs already exist in Redux state:', songs);
     }
   }, [dispatch, songs.length, songs]);
 
@@ -276,9 +267,8 @@ const SongList = () => {
       audio.currentTime = 0;
     }
     
-    // Get audio file URL from IndexedDB or fallback to public folder
+    // Get audio file URL from local storage or fallback to public folder
     const audioUrl = await getAudioFileUrl(song.filename);
-    console.log('Playing audio from:', audioUrl);
     
     // Create new audio element for the selected song
     const newAudio = new Audio(audioUrl);
@@ -304,25 +294,17 @@ const SongList = () => {
       console.error('Audio URL that failed:', audioUrl);
       
       // Try fallback to public folder
-      if (audioUrl.startsWith('data:')) {
-        console.log('Trying fallback to public folder...');
-        const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
-        fallbackAudio.addEventListener('error', (fallbackError) => {
-          console.error('Fallback also failed:', fallbackError);
-          alert(`Could not play "${song.title}". Please check if the audio file exists.`);
-          setIsPlaying(false);
-        });
-        fallbackAudio.addEventListener('loadeddata', () => {
-          setDuration(fallbackAudio.duration);
-          fallbackAudio.play();
-          setIsPlaying(true);
-          setAudio(fallbackAudio);
-        });
-        return;
-      }
-      
-      alert(`Could not play "${song.title}". Please check if the audio file exists.`);
-      setIsPlaying(false);
+      const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
+      fallbackAudio.addEventListener('error', () => {
+        alert(`Could not play "${song.title}". Please check if the audio file exists.`);
+        setIsPlaying(false);
+      });
+      fallbackAudio.addEventListener('loadeddata', () => {
+        setDuration(fallbackAudio.duration);
+        fallbackAudio.play();
+        setIsPlaying(true);
+        setAudio(fallbackAudio);
+      });
     });
     
     // Set volume
@@ -392,7 +374,6 @@ const SongList = () => {
     // Listen for storage changes from other components
     const handleStorageChange = (e) => {
       if (e.key === 'music-app-playlists') {
-        console.log('SongList: localStorage changed, reloading playlists');
         loadPlaylists();
       }
     };
@@ -401,7 +382,6 @@ const SongList = () => {
     
     // Also listen for custom events (for same-tab communication)
     const handleCustomStorageChange = () => {
-      console.log('SongList: Custom storage event received, reloading playlists');
       loadPlaylists();
     };
     
@@ -431,7 +411,6 @@ const SongList = () => {
   };
   
   const handleRefreshSongs = () => {
-    console.log('Manual refresh of songs');
     dispatch(applyFilters());
   };
 
@@ -567,166 +546,12 @@ const SongList = () => {
              <Button
                size="small"
                variant="outlined"
-               onClick={() => {
-                 console.log('Current Redux state:', { songs, filteredSongs, filters });
-                 console.log('All songs:', songs);
-                 console.log('Filtered songs:', filteredSongs);
-                 alert(`Songs: ${songs.length}, Filtered: ${filteredSongs.length}\n\nCheck console for details.`);
-               }}
-             >
-               Show State
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="warning"
-               onClick={() => {
-                 if (window.confirm('Clear all songs? This will reset to mock data.')) {
-                   dispatch(clearAllSongs());
-                   dispatch(setSongs(mockSongs));
-                 }
-               }}
-             >
-               Reset Songs
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
                color="primary"
                onClick={handleRefreshSongs}
              >
                Refresh
              </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="info"
-               onClick={() => {
-                 const filteredIds = filteredSongs.map(s => s.id);
-                 const hiddenSongs = songs.filter(s => !filteredIds.includes(s.id));
-                 console.log('Hidden songs (filtered out):', hiddenSongs);
-                 if (hiddenSongs.length > 0) {
-                   alert(`Hidden songs: ${hiddenSongs.map(s => s.title).join(', ')}\n\nCheck console for details.`);
-                 } else {
-                   alert('No hidden songs - all songs are visible.');
-                 }
-               }}
-             >
-               Show Hidden
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="secondary"
-               onClick={() => {
-                 const storedSongs = localStorage.getItem('music-app-songs');
-                 console.log('localStorage content:', storedSongs);
-                 if (storedSongs) {
-                   try {
-                     const parsed = JSON.parse(storedSongs);
-                     console.log('Parsed localStorage songs:', parsed);
-                     alert(`localStorage has ${parsed.length} songs. Check console for details.`);
-                   } catch (e) {
-                     console.error('Error parsing localStorage:', e);
-                     alert('Error parsing localStorage content. Check console.');
-                   }
-                 } else {
-                   alert('No songs in localStorage');
-                 }
-               }}
-             >
-               Check localStorage
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="success"
-               onClick={() => {
-                 dispatch(setFilters({ search: '', singer: '', yearRange: [1900, 2024], sortBy: 'title' }));
-                 dispatch(applyFilters());
-                 alert('Filters reset to default values');
-               }}
-             >
-               Reset Filters
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="warning"
-               onClick={() => {
-                 console.log('Current filters:', filters);
-                 alert(`Current filters:\nSearch: "${filters.search}"\nSinger: "${filters.singer}"\nYear Range: ${filters.yearRange[0]}-${filters.yearRange[1]}\nSort By: ${filters.sortBy}`);
-               }}
-             >
-               Show Filters
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="error"
-               onClick={() => {
-                 const testSong = {
-                   id: Date.now(),
-                   title: `Test Song ${Date.now()}`,
-                   singer: 'Test Artist',
-                   year: 2024,
-                   genre: 'Pop',
-                   duration: '3:30',
-                   album: 'Test Album',
-                   filename: `test_song_${Date.now()}.mp3`
-                 };
-                 console.log('Adding test song:', testSong);
-                 dispatch(addSong(testSong));
-                 alert('Test song added! Check if it appears in the list.');
-               }}
-             >
-               Add Test Song
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="info"
-               onClick={() => {
-                 const fileInstructions = `
-File Management Instructions:
 
-1. When you add a song, it gets added to Redux immediately
-2. The audio file needs to be manually copied to: public\\all-songs\\
-3. The filename in the song object must match the actual file name
-4. After copying the file, refresh the page
-
-Current songs with audio files:
-${songs.map(s => `- ${s.title}: ${s.filename}`).join('\n')}
-
-Check if these files exist in public\\all-songs\\ folder.
-                 `;
-                 alert(fileInstructions);
-               }}
-             >
-               File Instructions
-             </Button>
-             <Button
-               size="small"
-               variant="outlined"
-               color="secondary"
-               onClick={() => {
-                 const testSongWithFile = {
-                   id: Date.now(),
-                   title: `Test Song with File ${Date.now()}`,
-                   singer: 'Test Artist',
-                   year: 2024,
-                   genre: 'Pop',
-                   duration: '3:30',
-                   album: 'Test Album',
-                   filename: `test_song_with_file_${Date.now()}.mp3`
-                 };
-                 console.log('Adding test song with file:', testSongWithFile);
-                 dispatch(addSong(testSongWithFile));
-                 alert(`Test song "${testSongWithFile.title}" added!\n\nTo test audio:\n1. Create a file named "${testSongWithFile.filename}" in public\\all-songs\\\n2. Refresh the page\n3. Try playing the song`);
-               }}
-             >
-               Add Song + File Test
-             </Button>
            </Box>
          </Paper>
 
@@ -735,7 +560,7 @@ Check if these files exist in public\\all-songs\\ folder.
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
             <TextField
               placeholder="Search songs..."
-              value={filters.search}
+              value={filters.search || ''}
               onChange={handleSearchChange}
               InputProps={{
                 startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} />,
@@ -757,12 +582,11 @@ Check if these files exist in public\\all-songs\\ folder.
                 <FormControl fullWidth>
                   <InputLabel>Singer</InputLabel>
                   <Select
-                    value={filters.singer}
+                    value={filters.singer || ''}
                     label="Singer"
                     onChange={handleSingerChange}
                   >
                     <MenuItem value="">All Singers</MenuItem>
-                    <MenuItem value="Adele">Adele</MenuItem>
                     <MenuItem value="Alan Walker">Alan Walker</MenuItem>
                     <MenuItem value="Bruno Mars">Bruno Mars</MenuItem>
                     <MenuItem value="Calvin Harris">Calvin Harris</MenuItem>
@@ -775,7 +599,7 @@ Check if these files exist in public\\all-songs\\ folder.
                 <FormControl fullWidth>
                   <InputLabel>Sort By</InputLabel>
                   <Select
-                    value={filters.sortBy}
+                    value={filters.sortBy || 'title'}
                     label="Sort By"
                     onChange={handleSortChange}
                   >
@@ -789,7 +613,7 @@ Check if these files exist in public\\all-songs\\ folder.
               <Grid item xs={12} md={6}>
                 <Typography gutterBottom>Year Range</Typography>
                 <Slider
-                  value={filters.yearRange}
+                  value={filters.yearRange || [1900, 2024]}
                   onChange={handleYearRangeChange}
                   valueLabelDisplay="auto"
                   min={1900}
@@ -797,8 +621,8 @@ Check if these files exist in public\\all-songs\\ folder.
                   sx={{ ml: 1, mr: 1 }}
                 />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="caption">{filters.yearRange[0]}</Typography>
-                  <Typography variant="caption">{filters.yearRange[1]}</Typography>
+                  <Typography variant="caption">{filters.yearRange ? filters.yearRange[0] : 1900}</Typography>
+                  <Typography variant="caption">{filters.yearRange ? filters.yearRange[1] : 2024}</Typography>
                 </Box>
               </Grid>
             </Grid>
