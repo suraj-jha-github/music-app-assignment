@@ -31,6 +31,7 @@ import {
   Stop as StopIcon,
 } from '@mui/icons-material';
 import { setCurrentlyPlaying } from '../../store/slices/songsSlice';
+import { getAudioFileUrl } from '../../utils/fileUpload';
 
 const Playlist = () => {
   const dispatch = useDispatch();
@@ -233,7 +234,7 @@ const Playlist = () => {
     }
   };
 
-  const handlePlay = (song) => {
+  const handlePlay = async (song) => {
     dispatch(setCurrentlyPlaying(song));
     
     // Stop any currently playing audio
@@ -242,8 +243,12 @@ const Playlist = () => {
       audio.currentTime = 0;
     }
     
+    // Get audio file URL from IndexedDB or fallback to public folder
+    const audioUrl = await getAudioFileUrl(song.filename);
+    console.log('Playing audio from playlist:', audioUrl);
+    
     // Create new audio element for the selected song
-    const newAudio = new Audio(`/all-songs/${song.filename}`);
+    const newAudio = new Audio(audioUrl);
     
     newAudio.addEventListener('loadeddata', () => {
       setDuration(newAudio.duration);
@@ -263,7 +268,27 @@ const Playlist = () => {
     
     newAudio.addEventListener('error', (e) => {
       console.error('Error playing audio:', e);
-      alert(`Could not play "${song.title}". Please check if the MP3 file exists.`);
+      console.error('Audio URL that failed:', audioUrl);
+      
+      // Try fallback to public folder
+      if (audioUrl.startsWith('data:')) {
+        console.log('Trying fallback to public folder...');
+        const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
+        fallbackAudio.addEventListener('error', (fallbackError) => {
+          console.error('Fallback also failed:', fallbackError);
+          alert(`Could not play "${song.title}". Please check if the audio file exists.`);
+          setIsPlaying(false);
+        });
+        fallbackAudio.addEventListener('loadeddata', () => {
+          setDuration(fallbackAudio.duration);
+          fallbackAudio.play();
+          setIsPlaying(true);
+          setAudio(fallbackAudio);
+        });
+        return;
+      }
+      
+      alert(`Could not play "${song.title}". Please check if the audio file exists.`);
       setIsPlaying(false);
     });
     

@@ -24,6 +24,7 @@ import {
   Alert,
   Chip,
   Paper,
+  CircularProgress,
 } from '@mui/material';
 import {
   PlayArrow as PlayIcon,
@@ -36,6 +37,122 @@ import {
   PlaylistAdd as PlaylistAddIcon,
 } from '@mui/icons-material';
 import { setSongs, deleteSong, setFilters, applyFilters, setCurrentlyPlaying, clearAllSongs, addSong } from '../../store/slices/songsSlice';
+import { getAudioFileUrl, getStoredAudioFilesList, deleteStoredAudioFile, formatFileSize } from '../../utils/fileUpload';
+
+// Component for displaying uploaded files
+const UploadedFilesSection = () => {
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const loadUploadedFiles = async () => {
+      try {
+        setLoading(true);
+        const files = await getStoredAudioFilesList();
+        setUploadedFiles(files);
+      } catch (error) {
+        console.error('Error loading uploaded files:', error);
+        // For now, show empty state if there's an error
+        setUploadedFiles([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadUploadedFiles();
+  }, []);
+
+  const handleDeleteFile = async (filename) => {
+    try {
+      const success = await deleteStoredAudioFile(filename);
+      if (success) {
+        // Update the list by removing the deleted file
+        setUploadedFiles(prev => prev.filter(file => file.filename !== filename));
+      }
+    } catch (error) {
+      console.error('Error deleting file:', error);
+    }
+  };
+
+  const handleRefreshFiles = () => {
+    loadUploadedFiles();
+  };
+
+  if (loading) {
+    return (
+      <Paper sx={{ p: 3, mb: 3, textAlign: 'center' }}>
+        <Typography variant="h6" sx={{ mb: 2 }}>
+          Uploaded Audio Files
+        </Typography>
+        <CircularProgress />
+      </Paper>
+    );
+  }
+
+  return (
+    <Paper sx={{ p: 3, mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Typography variant="h6">
+          Uploaded Audio Files
+        </Typography>
+        <Button
+          variant="outlined"
+          onClick={handleRefreshFiles}
+          size="small"
+        >
+          Refresh Files
+        </Button>
+      </Box>
+      
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Files are stored in the <strong>data/uploaded-songs/</strong> folder. 
+        After uploading, copy the downloaded file to this folder and refresh to see it here.
+      </Alert>
+      
+      {uploadedFiles.length > 0 ? (
+        <Grid container spacing={2}>
+          {uploadedFiles.map((file) => (
+            <Grid item xs={12} sm={6} md={4} key={file.filename}>
+              <Card>
+                <CardContent>
+                  <Typography variant="subtitle1" component="h3" gutterBottom>
+                    {file.originalName}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Size: {formatFileSize(file.size)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Type: {file.type}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    Path: {file.localPath}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Uploaded: {new Date(file.uploadedAt).toLocaleDateString()}
+                  </Typography>
+                </CardContent>
+                <CardActions>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="error"
+                    onClick={() => handleDeleteFile(file.filename)}
+                  >
+                    Delete File
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      ) : (
+        <Alert severity="info">
+          No audio files uploaded yet. Upload files when adding new songs!
+        </Alert>
+      )}
+    </Paper>
+  );
+};
 
 // Mock songs data - in real app, this would come from an API
 const mockSongs = [
@@ -150,7 +267,7 @@ const SongList = () => {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.7);
 
-  const handlePlay = (song) => {
+  const handlePlay = async (song) => {
     dispatch(setCurrentlyPlaying(song));
     
     // Stop any currently playing audio
@@ -159,8 +276,12 @@ const SongList = () => {
       audio.currentTime = 0;
     }
     
+    // Get audio file URL from IndexedDB or fallback to public folder
+    const audioUrl = await getAudioFileUrl(song.filename);
+    console.log('Playing audio from:', audioUrl);
+    
     // Create new audio element for the selected song
-    const newAudio = new Audio(`/all-songs/${song.filename}`);
+    const newAudio = new Audio(audioUrl);
     
     newAudio.addEventListener('loadeddata', () => {
       setDuration(newAudio.duration);
@@ -180,7 +301,27 @@ const SongList = () => {
     
     newAudio.addEventListener('error', (e) => {
       console.error('Error playing audio:', e);
-      alert(`Could not play "${song.title}". Please check if the MP3 file exists in the all-songs folder.`);
+      console.error('Audio URL that failed:', audioUrl);
+      
+      // Try fallback to public folder
+      if (audioUrl.startsWith('data:')) {
+        console.log('Trying fallback to public folder...');
+        const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
+        fallbackAudio.addEventListener('error', (fallbackError) => {
+          console.error('Fallback also failed:', fallbackError);
+          alert(`Could not play "${song.title}". Please check if the audio file exists.`);
+          setIsPlaying(false);
+        });
+        fallbackAudio.addEventListener('loadeddata', () => {
+          setDuration(fallbackAudio.duration);
+          fallbackAudio.play();
+          setIsPlaying(true);
+          setAudio(fallbackAudio);
+        });
+        return;
+      }
+      
+      alert(`Could not play "${song.title}". Please check if the audio file exists.`);
       setIsPlaying(false);
     });
     
@@ -663,6 +804,9 @@ Check if these files exist in public\\all-songs\\ folder.
             </Grid>
           )}
         </Paper>
+
+        {/* Uploaded Audio Files Section */}
+        <UploadedFilesSection />
 
         {/* Songs Grid */}
         {filteredSongs.length === 0 ? (

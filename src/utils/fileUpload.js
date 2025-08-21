@@ -1,48 +1,21 @@
-// File upload utility for development
-// This creates a download link and provides instructions for manual file placement
+// Enhanced file upload utility with IndexedDB support
+// This stores audio files as blob data in IndexedDB for better storage capacity
+
+import { saveFileToLocalFolder, getLocalFilesList, deleteLocalFile, getLocalAudioFileUrl } from './localFileStorage';
 
 export const uploadAudioFile = async (file) => {
   try {
     console.log('uploadAudioFile: Starting upload for file:', file.name);
     
-    // Generate unique filename
-    const filename = generateUniqueFilename(file.name);
-    console.log('uploadAudioFile: Generated filename:', filename);
+    // Use local file storage instead of IndexedDB
+    const result = await saveFileToLocalFolder(file);
     
-    // Create a download link for the user to manually save the file
-    const downloadLink = document.createElement('a');
-    downloadLink.href = URL.createObjectURL(file);
-    downloadLink.download = filename;
-    downloadLink.style.display = 'none';
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-    URL.revokeObjectURL(downloadLink.href);
-    
-    // Show detailed instructions to user
-    const instructions = `
-File "${filename}" has been downloaded to your Downloads folder.
-
-IMPORTANT: To make this song work in the app, you need to:
-
-1. Go to your project folder: D:\\personal\\14.Assignment\\Music-App
-2. Navigate to: public\\all-songs\\
-3. Copy the downloaded file "${filename}" from your Downloads folder to public\\all-songs\\
-4. Refresh the app
-
-This is a development setup - in production, files would be uploaded to a server.
-    `;
-    
-    alert(instructions);
-    
-    return {
-      success: true,
-      filename: filename,
-      size: file.size,
-      type: file.type,
-      url: `/all-songs/${filename}`,
-      note: 'File downloaded - please copy to public/all-songs folder'
-    };
+    if (result.success) {
+      console.log('uploadAudioFile: File saved to local folder successfully:', result.filename);
+      return result;
+    } else {
+      return result;
+    }
     
   } catch (error) {
     console.error('uploadAudioFile: Error during upload:', error);
@@ -50,6 +23,70 @@ This is a development setup - in production, files would be uploaded to a server
       success: false,
       error: error.message
     };
+  }
+};
+
+export const convertFileToBase64 = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result;
+      resolve(base64);
+    };
+    reader.onerror = () => {
+      reject(new Error('Failed to read file'));
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+
+
+export const getStoredAudioFiles = async () => {
+  try {
+    const files = await getAllAudioFiles();
+    const filesObj = {};
+    files.forEach(file => {
+      filesObj[file.filename] = file;
+    });
+    return filesObj;
+  } catch (error) {
+    console.error('Error reading stored audio files:', error);
+    return {};
+  }
+};
+
+export const getAudioFileUrl = async (filename) => {
+  try {
+    // Try to get from local file storage first
+    const url = getLocalAudioFileUrl(filename);
+    return url;
+  } catch (error) {
+    console.error('Error getting audio file URL:', error);
+    // Fallback to public folder
+    return `/all-songs/${filename}`;
+  }
+};
+
+export const deleteStoredAudioFile = async (filename) => {
+  try {
+    const result = deleteLocalFile(filename);
+    console.log('Audio file deleted from local storage:', filename);
+    return result;
+  } catch (error) {
+    console.error('Error deleting audio file:', error);
+    return false;
+  }
+};
+
+export const getStoredAudioFilesList = async () => {
+  try {
+    // Use local file storage
+    const files = getLocalFilesList();
+    return files;
+  } catch (error) {
+    console.error('Error getting stored audio files list:', error);
+    return [];
   }
 };
 
@@ -90,4 +127,13 @@ export const generateUniqueFilename = (originalFilename) => {
   const cleanBaseName = baseName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
   
   return `${cleanBaseName}_${timestamp}${extension}`;
+};
+
+// Utility function to format file size
+export const formatFileSize = (bytes) => {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
