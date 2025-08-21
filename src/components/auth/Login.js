@@ -59,14 +59,15 @@ const Login = () => {
     try {
       dispatch(loginStart());
       
-      // Simulate API call - in real app, this would be an actual API endpoint
       const response = await new Promise((resolve) => {
         setTimeout(() => {
-          // Mock user data - in real app, this would come from the server
+          const emailName = formData.email.split('@')[0];
+          const displayName = emailName.charAt(0).toUpperCase() + emailName.slice(1);
+          
           resolve({
             id: 1,
             email: formData.email,
-            name: 'Demo User',
+            name: displayName,
           });
         }, 1000);
       });
@@ -85,7 +86,6 @@ const Login = () => {
       [name]: value,
     }));
     
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,

@@ -73,10 +73,8 @@ const Register = () => {
     try {
       dispatch(registerStart());
       
-      // Simulate API call - in real app, this would be an actual API endpoint
       const response = await new Promise((resolve) => {
         setTimeout(() => {
-          // Mock user data - in real app, this would come from the server
           resolve({
             id: 1,
             name: formData.name,
@@ -99,7 +97,6 @@ const Register = () => {
       [name]: value,
     }));
     
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,

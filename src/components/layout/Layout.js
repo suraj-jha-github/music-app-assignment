@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
-import { Add as AddIcon, MusicNote as MusicNoteIcon, PlaylistPlay as PlaylistPlayIcon } from '@mui/icons-material';
+import { MusicNote as MusicNoteIcon, PlaylistPlay as PlaylistPlayIcon } from '@mui/icons-material';
 
 const Layout = () => {
   const dispatch = useDispatch();
@@ -22,10 +22,6 @@ const Layout = () => {
     navigate('/login');
   };
 
-  const handleAddSong = () => {
-    navigate('/add-song');
-  };
-
   const handleGoToSongs = () => {
     navigate('/songs');
   };
@@ -34,12 +30,28 @@ const Layout = () => {
     navigate('/playlists');
   };
 
+  const handleGoToHome = () => {
+    navigate('/songs');
+  };
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <AppBar position="static">
         <Toolbar>
           <MusicNoteIcon sx={{ mr: 2 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+          <Typography 
+            variant="h6" 
+            component="div" 
+            sx={{ 
+              flexGrow: 1,
+              cursor: 'pointer',
+              '&:hover': {
+                opacity: 0.8,
+                textDecoration: 'underline'
+              }
+            }}
+            onClick={handleGoToHome}
+          >
             Music App
           </Typography>
           
@@ -62,14 +74,6 @@ const Layout = () => {
               startIcon={<PlaylistPlayIcon />}
             >
               Playlists
-            </Button>
-            
-            <Button
-              color="inherit"
-              onClick={handleAddSong}
-              startIcon={<AddIcon />}
-            >
-              Add Song
             </Button>
             
             <Button

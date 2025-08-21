@@ -9,8 +9,6 @@ const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading, user } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    // Check authentication status when component mounts
-    // Only dispatch if we're in loading state and have no user
     if (loading && !user) {
       dispatch(checkAuth());
     }
@@ -33,7 +31,6 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Render children if authenticated
   return children;
 };
 

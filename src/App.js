@@ -7,7 +7,6 @@ import { store } from './store/store';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
 import SongList from './components/songs/SongList';
-import AddSong from './components/songs/AddSong';
 import EditSong from './components/songs/EditSong';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import Layout from './components/layout/Layout';
@@ -50,7 +49,6 @@ function App() {
               <Route index element={<Navigate to="/songs" replace />} />
               <Route path="songs" element={<SongList />} />
               <Route path="playlists" element={<Playlist />} />
-              <Route path="add-song" element={<AddSong />} />
               <Route path="edit-song/:id" element={<EditSong />} />
             </Route>
           </Routes>

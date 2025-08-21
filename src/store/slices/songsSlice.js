@@ -1,6 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-// Mock songs data - in real app, this would come from an API
 const mockSongs = [
   {
     id: 2,
@@ -72,14 +71,7 @@ const songsSlice = createSlice({
       state.songs = action.payload;
       state.filteredSongs = action.payload;
     },
-    addSong: (state, action) => {
-      const newSong = {
-        ...action.payload,
-        id: Date.now() // Simple ID generation for demo
-      };
-      state.songs.push(newSong);
-      state.filteredSongs = state.songs;
-    },
+
     updateSong: (state, action) => {
       const { id, ...updates } = action.payload;
       const songIndex = state.songs.findIndex(song => song.id === id);
@@ -93,7 +85,6 @@ const songsSlice = createSlice({
       state.songs = state.songs.filter(song => song.id !== songId);
       state.filteredSongs = state.songs;
       
-      // If the deleted song was playing, stop playback
       if (state.currentlyPlaying && state.currentlyPlaying.id === songId) {
         state.currentlyPlaying = null;
         state.isPlaying = false;
@@ -143,13 +134,11 @@ const songsSlice = createSlice({
         filtered = filtered.filter(song => song.singer === state.filters.singer);
       }
       
-      // Apply year range filter
       if (state.filters.yearRange && state.filters.yearRange.length === 2) {
         const [minYear, maxYear] = state.filters.yearRange;
         filtered = filtered.filter(song => song.year >= minYear && song.year <= maxYear);
       }
       
-      // Apply sorting
       if (state.filters.sortBy) {
         filtered = [...filtered].sort((a, b) => {
           switch (state.filters.sortBy) {
@@ -186,7 +175,6 @@ const songsSlice = createSlice({
 
 export const {
   setSongs,
-  addSong,
   updateSong,
   deleteSong,
   setCurrentlyPlaying,

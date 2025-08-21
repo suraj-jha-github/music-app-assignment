@@ -1,5 +1,3 @@
-// Authentication utility functions
-
 export const isAuthenticated = () => {
   try {
     const user = localStorage.getItem('user');
@@ -38,4 +36,3 @@ export const setAuthData = (user, token) => {
     console.error('Error setting auth data:', error);
   }
 };
-

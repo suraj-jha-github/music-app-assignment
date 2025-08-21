@@ -43,7 +43,6 @@ const EditSong = () => {
   ];
 
   useEffect(() => {
-    // Find the song to edit
     const songToEdit = songs.find(song => song.id === parseInt(id));
     
     if (songToEdit) {
@@ -106,7 +105,6 @@ const EditSong = () => {
     setLoading(true);
     
     try {
-      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const updatedSong = {
@@ -131,7 +129,6 @@ const EditSong = () => {
       [name]: value,
     }));
     
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,

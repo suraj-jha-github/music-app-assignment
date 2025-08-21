@@ -49,24 +49,35 @@ const Playlist = () => {
   const [duration, setDuration] = useState(0);
   const [volume] = useState(0.7);
 
-  // Load playlists from localStorage on component mount
   useEffect(() => {
-    const savedPlaylists = localStorage.getItem('music-app-playlists');
-    
-    if (savedPlaylists) {
-      try {
-        const parsedPlaylists = JSON.parse(savedPlaylists);
-        setPlaylists(parsedPlaylists);
-      } catch (error) {
-        console.error('Error parsing playlists from localStorage:', error);
+    const loadPlaylists = () => {
+      const savedPlaylists = localStorage.getItem('music-app-playlists');
+      
+      if (savedPlaylists) {
+        try {
+          const parsedPlaylists = JSON.parse(savedPlaylists);
+          setPlaylists(parsedPlaylists);
+        } catch (error) {
+          console.error('Error parsing playlists from localStorage:', error);
+          setPlaylists([]);
+        }
+      } else {
         setPlaylists([]);
       }
-    } else {
-      setPlaylists([]);
-    }
+    };
+
+    loadPlaylists();
+    
+    const handleFocus = () => {
+      loadPlaylists();
+    };
+    
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
-  // Listen for playlists-updated events from other components
   useEffect(() => {
     const handlePlaylistsUpdated = () => {
       const savedPlaylists = localStorage.getItem('music-app-playlists');
@@ -86,28 +97,11 @@ const Playlist = () => {
     };
   }, []);
 
-  // Save playlists to localStorage whenever they change
   useEffect(() => {
-    if (playlists.length > 0) {
-      try {
-        localStorage.setItem('music-app-playlists', JSON.stringify(playlists));
-        window.dispatchEvent(new CustomEvent('playlists-updated'));
-      } catch (error) {
-        console.error('Error saving playlists to localStorage:', error);
-      }
-    } else {
-      // Only clear localStorage if we're sure there are no playlists
-      const storedPlaylists = localStorage.getItem('music-app-playlists');
-      if (!storedPlaylists) {
-        return;
-      }
-      
-      try {
-        localStorage.removeItem('music-app-playlists');
-        window.dispatchEvent(new CustomEvent('playlists-updated'));
-      } catch (error) {
-        console.error('Error clearing localStorage:', error);
-      }
+    try {
+      localStorage.setItem('music-app-playlists', JSON.stringify(playlists));
+    } catch (error) {
+      console.error('Error saving playlists to localStorage:', error);
     }
   }, [playlists]);
 
@@ -124,6 +118,10 @@ const Playlist = () => {
       setSelectedPlaylist(newPlaylist);
       setPlaylistName('');
       setCreateDialog(false);
+      
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('playlists-updated'));
+      }, 0);
     }
   };
 
@@ -134,21 +132,26 @@ const Playlist = () => {
           const existingSongIds = playlist.songs.map(song => song.id);
           const newSongs = selectedSongs.filter(song => !existingSongIds.includes(song.id));
           
-          return {
+          const updatedPlaylist = {
             ...playlist,
             songs: [...playlist.songs, ...newSongs]
           };
+          
+          return updatedPlaylist;
         }
         return playlist;
       });
       
       setPlaylists(updatedPlaylists);
       
-      // Update selectedPlaylist to reflect the changes
       const updatedSelectedPlaylist = updatedPlaylists.find(p => p.id === selectedPlaylist.id);
       if (updatedSelectedPlaylist) {
         setSelectedPlaylist(updatedSelectedPlaylist);
       }
+      
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('playlists-updated'));
+      }, 0);
       
       setSelectedSongs([]);
       setAddSongDialog(false);
@@ -166,6 +169,10 @@ const Playlist = () => {
       return playlist;
     });
     setPlaylists(updatedPlaylists);
+    
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('playlists-updated'));
+    }, 0);
   };
 
   const handleDeletePlaylist = (playlistId) => {
@@ -173,21 +180,22 @@ const Playlist = () => {
     if (selectedPlaylist?.id === playlistId) {
       setSelectedPlaylist(null);
     }
+    
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('playlists-updated'));
+    }, 0);
   };
 
   const handlePlay = async (song) => {
     dispatch(setCurrentlyPlaying(song));
     
-    // Stop any currently playing audio
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
     }
     
-    // Get audio file URL from local storage or fallback to public folder
     const audioUrl = await getAudioFileUrl(song.filename);
     
-    // Create new audio element for the selected song
     const newAudio = new Audio(audioUrl);
     
     newAudio.addEventListener('loadeddata', () => {
@@ -209,7 +217,6 @@ const Playlist = () => {
     newAudio.addEventListener('error', (e) => {
       console.error('Error playing audio:', e);
       
-      // Try fallback to public folder
       const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
       fallbackAudio.addEventListener('error', () => {
         alert(`Could not play "${song.title}". Please check if the audio file exists.`);
@@ -223,7 +230,6 @@ const Playlist = () => {
       });
     });
     
-    // Set volume
     newAudio.volume = volume;
     
     setAudio(newAudio);
@@ -245,7 +251,6 @@ const Playlist = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Cleanup audio on component unmount
   useEffect(() => {
     return () => {
       if (audio) {
@@ -477,7 +482,7 @@ const Playlist = () => {
         open={addSongDialog} 
         onClose={() => {
           setAddSongDialog(false);
-          setSelectedSongs([]); // Clear selection when dialog closes
+          setSelectedSongs([]);
         }}
         maxWidth="md"
         fullWidth
@@ -569,7 +574,7 @@ const Playlist = () => {
         <DialogActions>
           <Button onClick={() => {
             setAddSongDialog(false);
-            setSelectedSongs([]); // Clear selection when dialog closes
+            setSelectedSongs([]);
           }}>
             Cancel
           </Button>

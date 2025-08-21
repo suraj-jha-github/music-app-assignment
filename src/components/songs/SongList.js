@@ -24,7 +24,6 @@ import {
   Alert,
   Chip,
   Paper,
-  CircularProgress,
 } from '@mui/material';
 import {
   PlayArrow as PlayIcon,
@@ -36,110 +35,11 @@ import {
   FilterList as FilterIcon,
   PlaylistAdd as PlaylistAddIcon,
 } from '@mui/icons-material';
-import { setSongs, deleteSong, setFilters, applyFilters, setCurrentlyPlaying, clearAllSongs, addSong } from '../../store/slices/songsSlice';
-import { getAudioFileUrl, getStoredAudioFilesList, deleteStoredAudioFile, formatFileSize } from '../../utils/fileUpload';
+import { setSongs, deleteSong, setFilters, applyFilters, setCurrentlyPlaying, clearAllSongs } from '../../store/slices/songsSlice';
+import { getAudioFileUrl } from '../../utils/fileUpload';
 
-// Component for displaying uploaded files
-const UploadedFilesSection = () => {
-  const [uploadedFiles, setUploadedFiles] = useState([]);
-  const [loading, setLoading] = useState(false);
 
-  const loadUploadedFiles = async () => {
-    try {
-      setLoading(true);
-      const files = await getStoredAudioFilesList();
-      setUploadedFiles(files);
-    } catch (error) {
-      console.error('Error loading uploaded files:', error);
-      setUploadedFiles([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  useEffect(() => {
-    loadUploadedFiles();
-  }, []);
-
-  const handleDeleteFile = async (filename) => {
-    try {
-      const success = await deleteStoredAudioFile(filename);
-      if (success) {
-        setUploadedFiles(prev => prev.filter(file => file.filename !== filename));
-      }
-    } catch (error) {
-      console.error('Error deleting file:', error);
-    }
-  };
-
-  if (loading) {
-    return (
-      <Paper sx={{ p: 3, mb: 3, textAlign: 'center' }}>
-        <Typography variant="h6" sx={{ mb: 2 }}>
-          Uploaded Audio Files
-        </Typography>
-        <CircularProgress />
-      </Paper>
-    );
-  }
-
-  return (
-    <Paper sx={{ p: 3, mb: 3 }}>
-      <Typography variant="h6" sx={{ mb: 2 }}>
-        Uploaded Audio Files
-      </Typography>
-      
-      <Alert severity="info" sx={{ mb: 2 }}>
-        Files are stored in the <strong>data/uploaded-songs/</strong> folder. 
-        After uploading, copy the downloaded file to this folder and refresh the page to see it here.
-      </Alert>
-      
-      {uploadedFiles.length > 0 ? (
-        <Grid container spacing={2}>
-          {uploadedFiles.map((file) => (
-            <Grid item xs={12} sm={6} md={4} key={file.filename}>
-              <Card>
-                <CardContent>
-                  <Typography variant="subtitle1" component="h3" gutterBottom>
-                    {file.originalName}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Size: {formatFileSize(file.size)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Type: {file.type}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Path: {file.localPath}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Uploaded: {new Date(file.uploadedAt).toLocaleDateString()}
-                  </Typography>
-                </CardContent>
-                <CardActions>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="error"
-                    onClick={() => handleDeleteFile(file.filename)}
-                  >
-                    Delete File
-                  </Button>
-                </CardActions>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-      ) : (
-        <Alert severity="info">
-          No audio files uploaded yet. Upload files when adding new songs!
-        </Alert>
-      )}
-    </Paper>
-  );
-};
-
-// Mock songs data - in real app, this would come from an API
 const mockSongs = [
   {
     id: 1,
@@ -199,15 +99,12 @@ const SongList = () => {
   const { filteredSongs, filters, currentlyPlaying, songs } = useSelector((state) => state.songs);
   
 
-  
-  // Apply filters when songs change
   useEffect(() => {
     if (songs.length > 0) {
       dispatch(applyFilters());
     }
   }, [songs.length, dispatch]);
 
-  // Initialize filters if they're not set
   useEffect(() => {
     if (!filters.yearRange || !filters.sortBy) {
       dispatch(setFilters({
@@ -226,7 +123,6 @@ const SongList = () => {
   const [playlists, setPlaylists] = useState([]);
 
   useEffect(() => {
-    // Only initialize songs if there are no songs in Redux state
     if (songs.length === 0) {
       dispatch(setSongs(mockSongs));
     }
@@ -261,16 +157,13 @@ const SongList = () => {
   const handlePlay = async (song) => {
     dispatch(setCurrentlyPlaying(song));
     
-    // Stop any currently playing audio
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
     }
     
-    // Get audio file URL from local storage or fallback to public folder
     const audioUrl = await getAudioFileUrl(song.filename);
     
-    // Create new audio element for the selected song
     const newAudio = new Audio(audioUrl);
     
     newAudio.addEventListener('loadeddata', () => {
@@ -293,7 +186,6 @@ const SongList = () => {
       console.error('Error playing audio:', e);
       console.error('Audio URL that failed:', audioUrl);
       
-      // Try fallback to public folder
       const fallbackAudio = new Audio(`/all-songs/${song.filename}`);
       fallbackAudio.addEventListener('error', () => {
         alert(`Could not play "${song.title}". Please check if the audio file exists.`);
@@ -307,7 +199,6 @@ const SongList = () => {
       });
     });
     
-    // Set volume
     newAudio.volume = volume;
     
     setAudio(newAudio);
@@ -336,7 +227,6 @@ const SongList = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Cleanup audio on component unmount
   useEffect(() => {
     return () => {
       if (audio) {
@@ -346,7 +236,6 @@ const SongList = () => {
     };
   }, [audio]);
 
-  // Reset time states when no song is playing
   useEffect(() => {
     if (!currentlyPlaying) {
       setCurrentTime(0);
@@ -354,7 +243,6 @@ const SongList = () => {
     }
   }, [currentlyPlaying]);
 
-  // Load playlists from localStorage - only for display purposes
   useEffect(() => {
     const loadPlaylists = () => {
       const savedPlaylists = localStorage.getItem('music-app-playlists');
@@ -368,10 +256,8 @@ const SongList = () => {
       }
     };
 
-    // Load initially
     loadPlaylists();
 
-    // Listen for storage changes from other components
     const handleStorageChange = (e) => {
       if (e.key === 'music-app-playlists') {
         loadPlaylists();
@@ -380,7 +266,6 @@ const SongList = () => {
 
     window.addEventListener('storage', handleStorageChange);
     
-    // Also listen for custom events (for same-tab communication)
     const handleCustomStorageChange = () => {
       loadPlaylists();
     };
@@ -406,9 +291,7 @@ const SongList = () => {
     setDeleteDialog({ open: false, songId: null });
   };
 
-  const handleAddSong = () => {
-    navigate('/add-song');
-  };
+
   
   const handleRefreshSongs = () => {
     dispatch(applyFilters());
@@ -422,7 +305,6 @@ const SongList = () => {
     if (playlistDialog.song) {
       const updatedPlaylists = playlists.map(playlist => {
         if (playlist.id === playlistId) {
-          // Check if song already exists in playlist
           if (!playlist.songs.some(s => s.id === playlistDialog.song.id)) {
             return {
               ...playlist,
@@ -446,13 +328,7 @@ const SongList = () => {
           <Typography variant="h4" component="h1">
             My Music Collection
           </Typography>
-          <Button
-            variant="contained"
-            onClick={handleAddSong}
-            startIcon={<EditIcon />}
-          >
-            Add New Song
-          </Button>
+
         </Box>
 
         {/* Audio Player Controls */}
@@ -537,23 +413,7 @@ const SongList = () => {
           </Paper>
         )}
 
-                 {/* Debug Section */}
-         <Paper sx={{ p: 2, mb: 2, bgcolor: 'grey.100' }}>
-           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-             <Typography variant="body2" color="text.secondary">
-               Debug: Songs in Redux: {songs.length} | Filtered: {filteredSongs.length}
-             </Typography>
-             <Button
-               size="small"
-               variant="outlined"
-               color="primary"
-               onClick={handleRefreshSongs}
-             >
-               Refresh
-             </Button>
 
-           </Box>
-         </Paper>
 
          {/* Search and Filters */}
          <Paper sx={{ p: 3, mb: 3 }}>
@@ -629,8 +489,7 @@ const SongList = () => {
           )}
         </Paper>
 
-        {/* Uploaded Audio Files Section */}
-        <UploadedFilesSection />
+
 
         {/* Songs Grid */}
         {filteredSongs.length === 0 ? (
