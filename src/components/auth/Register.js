@@ -12,6 +12,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { registerStart, registerSuccess, registerFailure } from '../../store/slices/authSlice';
+import { registerUser } from '../../utils/userStorage';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -73,13 +74,18 @@ const Register = () => {
     try {
       dispatch(registerStart());
       
-      const response = await new Promise((resolve) => {
+      const response = await new Promise((resolve, reject) => {
         setTimeout(() => {
-          resolve({
-            id: 1,
-            name: formData.name,
-            email: formData.email,
-          });
+          try {
+            const user = registerUser({
+              name: formData.name,
+              email: formData.email,
+              password: formData.password
+            });
+            resolve(user);
+          } catch (error) {
+            reject(error);
+          }
         }, 1000);
       });
 

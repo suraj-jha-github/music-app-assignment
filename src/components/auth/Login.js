@@ -12,6 +12,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { loginStart, loginSuccess, loginFailure } from '../../store/slices/authSlice';
+import { authenticateUser, isUserRegistered } from '../../utils/userStorage';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -59,16 +60,18 @@ const Login = () => {
     try {
       dispatch(loginStart());
       
-      const response = await new Promise((resolve) => {
+      if (!isUserRegistered(formData.email)) {
+        throw new Error('No account found with this email. Please register first.');
+      }
+      
+      const response = await new Promise((resolve, reject) => {
         setTimeout(() => {
-          const emailName = formData.email.split('@')[0];
-          const displayName = emailName.charAt(0).toUpperCase() + emailName.slice(1);
-          
-          resolve({
-            id: 1,
-            email: formData.email,
-            name: displayName,
-          });
+          try {
+            const user = authenticateUser(formData.email, formData.password);
+            resolve(user);
+          } catch (error) {
+            reject(error);
+          }
         }, 1000);
       });
 

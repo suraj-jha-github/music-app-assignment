@@ -22,7 +22,7 @@ const getInitialState = () => {
   return {
     user: null,
     isAuthenticated: false,
-    loading: true,
+    loading: false,
     error: null,
   };
 };
