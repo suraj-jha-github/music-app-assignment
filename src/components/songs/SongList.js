@@ -331,7 +331,7 @@ const SongList = () => {
 
         </Box>
 
-        {/* Audio Player Controls */}
+       
         {currentlyPlaying && (
           <Paper sx={{ p: 3, mb: 3, bgcolor: 'primary.light', color: 'white' }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -365,7 +365,7 @@ const SongList = () => {
                 </Box>
               </Box>
               
-              {/* Progress Bar */}
+             
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Typography variant="body2" sx={{ minWidth: '45px' }}>
                   {formatTime(currentTime)}
@@ -391,7 +391,7 @@ const SongList = () => {
                 </Typography>
               </Box>
               
-              {/* Volume Control */}
+          
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Typography variant="body2">Volume:</Typography>
                 <Slider
@@ -415,7 +415,7 @@ const SongList = () => {
 
 
 
-         {/* Search and Filters */}
+        
          <Paper sx={{ p: 3, mb: 3 }}>
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
             <TextField
@@ -491,7 +491,7 @@ const SongList = () => {
 
 
 
-        {/* Songs Grid */}
+      
         {filteredSongs.length === 0 ? (
           <Alert severity="info">
             No songs found matching your criteria. Try adjusting your filters or add some songs!
@@ -589,7 +589,7 @@ const SongList = () => {
         )}
       </Box>
 
-             {/* Delete Confirmation Dialog */}
+          
        <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, songId: null })}>
          <DialogTitle>Confirm Delete</DialogTitle>
          <DialogContent>
@@ -605,7 +605,7 @@ const SongList = () => {
          </DialogActions>
        </Dialog>
 
-       {/* Add to Playlist Dialog */}
+       
        <Dialog open={playlistDialog.open} onClose={() => setPlaylistDialog({ open: false, song: null })}>
          <DialogTitle>
            Add "{playlistDialog.song?.title}" to Playlist
